@@ -1,14 +1,12 @@
-# SOME DESCRIPTIVE TITLE.
-# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# Copyright (C) 2026 Matthias Zobrist <info@mosparo.io>
 # This file is distributed under the same license as the PACKAGE package.
-# Matthias Zobrist <info@mosparo.io>, 2025.
+# Matthias Zobrist <info@mosparo.io>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: mosparo_django 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-06-11 19:23+0200\n"
+"POT-Creation-Date: 2026-12-02 20:26+0100\n"
 "PO-Revision-Date: 2025-06-11 19:26+0200\n"
 "Last-Translator: Matthias Zobrist <info@mosparo.io>\n"
 "Language-Team: \n"
@@ -17,14 +15,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-#: fields.py:73
+
+#: fields.py:93
 msgid "mosparo specific fields were not found in the submitted data."
 msgstr "Die mosparo Felder wurden in den übermittelten Daten nicht gefunden."
 
-#: fields.py:92
-msgid "mosparo could not verify the data. Please check the submission in mosparo."
-msgstr "mosparo konnte die Daten nicht verifizieren. Bitte überprüfen Sie die Eingabe in mosparo."
+#: fields.py:125
+msgid "The spam protection could not verify the data."
+msgstr "Der Spamschutz konnte die Daten nicht überprüfen."
 
-#: forms.py:16
+#: forms.py:17
 msgid "No mosparo field found in form."
 msgstr "Im Formular wurde kein mosparo-Feld gefunden."

@@ -186,7 +186,9 @@ def test_mosparo_field_verify_data_with_verifiable_callback(requests_mock):
     # Prepare the form
     class DummyForm(Form):
         name = CharField(label="Name", max_length=255)
-        url = URLField(label="URL", max_length=255, required=False)
+        url = URLField(
+            label="URL", max_length=255, required=False, assume_scheme="https"
+        )
         test_field = CharField(
             label="Test", max_length=255, required=False, widget=TestInput
         )
@@ -374,7 +376,9 @@ def test_mosparo_field_verify_data_with_after_data_callback(requests_mock):
     # Prepare the form
     class DummyForm(Form):
         name = CharField(label="Name", max_length=255)
-        url = URLField(label="URL", max_length=255, required=False)
+        url = URLField(
+            label="URL", max_length=255, required=False, assume_scheme="https"
+        )
         test_field = CharField(
             label="Test", max_length=255, required=False, widget=TestInput
         )

@@ -1,10 +1,9 @@
 [build-system]
-build-backend = "setuptools.build_meta"
-requires = [ "setuptools" ]
+build-backend = "hatchling.build"
+requires = [ "hatchling" ]
 
 [project]
 name = "mosparo-django"
-version = "2.0.0"
 description = "A Django app to integrate mosparo into your forms."
 readme = "README.md"
 keywords = [ "accessibility", "app", "captcha", "django", "mosparo", "spam-protection" ]
@@ -30,6 +29,7 @@ classifiers = [
   "Topic :: Internet",
   "Topic :: Internet :: WWW/HTTP",
 ]
+dynamic = [ "version" ]
 dependencies = [
   "django>=5.2",
   "mosparo-api-client>=1.2",
@@ -38,5 +38,14 @@ optional-dependencies.dev = [ "pytest-django", "requests", "requests-mock" ]
 urls.GitHub = "https://github.com/mosparo/django-integration"
 urls.Website = "https://mosparo.io"
 
+[tool.hatch]
+version.path = "mosparo_django/__init__.py"
+build.include = [ "mosparo_django/" ]
+build.targets.sdist.include = [ "mosparo_django/", "tests/", "tox.ini" ]
+
 [tool.ruff]
 lint.ignore = [ "RUF012" ]
+
+[tool.pytest]
+ini_options.markers = [ "e2e: end-to-end tests with Playwright, run with tox -e e2e" ]
+ini_options.DJANGO_SETTINGS_MODULE = "tests.django_test_project.settings"

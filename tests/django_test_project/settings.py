@@ -6,6 +6,7 @@ DATABASES = {
 }
 
 INSTALLED_APPS = [
+    "django.contrib.staticfiles",
     "mosparo_django",
 ]
 
@@ -22,3 +23,5 @@ MOSPARO_PUBLIC_KEY = "public_key"
 MOSPARO_PRIVATE_KEY = "private_key"
 MOSPARO_VERIFY_SSL = False
 STATIC_URL = "/static/"
+ROOT_URLCONF = "tests.django_test_project.urls"
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"]

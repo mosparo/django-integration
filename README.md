@@ -192,6 +192,10 @@ Please see the [LICENSE](LICENSE) file for the full license.
 
 ## Contributing
 
+### Tests
+
+Run the tests with `tox`. The end-to-end tests (`tox -e e2e`) submit forms in Chromium with the real mosparo frontend and a fake mosparo installation (`tests/django_test_project/fake_mosparo.py`), which only accepts a submission if the backend sends exactly the fields the frontend collected.
+
 ### Translate mosparo Integration for Django
 
 We're using [Weblate](https://weblate.org/) to translate the mosparo Integration for Django. If you want to help translate the mosparo Integration for Django, please head over to our Weblate project: https://hosted.weblate.org/projects/mosparo/integration_django/

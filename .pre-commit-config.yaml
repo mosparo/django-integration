@@ -1,4 +1,4 @@
-exclude: ".yarn/|yarn.lock|\\.min\\.(css|js)$"
+exclude: ".yarn/|yarn.lock|\\.min\\.(css|js)$|^tests/e2e/mosparo/build/"
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -17,7 +17,7 @@ repos:
     rev: 1.33.0
     hooks:
       - id: django-upgrade
-        args: [--target-version, "4.2"]
+        args: [--target-version, "5.2"]
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.7
     hooks:

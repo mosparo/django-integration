@@ -2,6 +2,7 @@ __pycache__/
 
 env/
 build/
+!/tests/e2e/mosparo/build/
 develop-eggs/
 dist/
 *.egg-info/

@@ -844,3 +844,9 @@ def test_mosparo_field_verify_data_with_select_multiple(requests_mock):
     MosparoField().verify_data(form)
 
     assert requests_mock.last_request.json()["formData"] == prepared_form_data
+
+
+def test_mosparo_field_keyword_only_arguments():
+    # The first positional argument used to be the mosparo host
+    with pytest.raises(TypeError):
+        MosparoField("Spam protection")

@@ -153,7 +153,8 @@ class Form(forms.Form):
 - `mosparo-api-client` 1.2 or newer is required. Requests to mosparo now time out after 10 seconds, after which the field shows the "currently unavailable" error. Use the setting `MOSPARO_TIMEOUT` or the argument `mosparo_timeout` to change this.
 - `mosparo_django.forms.MosparoForm` was removed. Use a regular `django.forms.Form`, the `MosparoField` verifies the submission itself. Remove manual calls of `verify_data()` in `Form.clean()`, they aren't needed anymore.
 - If the verification fails, the error is attached to the mosparo field instead of the non-field errors.
-- The argument `mosparo_timeout` was added directly after `mosparo_verify_ssl` to configure the timeout of the connection to the mosparo server.
+- The argument `mosparo_timeout` was added to configure the timeout of the connection to the mosparo server.
+- `MosparoField` only accepts keyword arguments. Positional arguments used to be assigned to the connection details in order, e.g. `MosparoField("Spam protection")` used the label as the mosparo host; they now raise a `TypeError`.
 - The argument `callback_ignored_field_types` was removed. Fields are now ignored by their rendered HTML input type (see [Fields sent to mosparo](#fields-sent-to-mosparo)). To ignore additional fields, add the CSS class `mosparo__ignored-field` to the widget.
 - A `NullBooleanField` and a `BooleanField` with a `Select` widget are now sent to mosparo, because the frontend collects them as well.
 - Fields with a `MultiWidget` or a `SelectDateWidget` are now sent with the names of their rendered inputs (e.g. `appointment_0`, `appointment_1`). Before, the verification of forms with such fields failed.

@@ -46,6 +46,7 @@ class MosparoField(forms.BooleanField):
 
     def __init__(
         self,
+        *,
         mosparo_host=None,
         mosparo_uuid=None,
         mosparo_public_key=None,
@@ -54,10 +55,9 @@ class MosparoField(forms.BooleanField):
         mosparo_timeout=None,
         callback_verifiable_field_types=None,
         callback_after_prepare_form_data=None,
-        *args,
         **kwargs,
     ):
-        super().__init__(*args, **kwargs)
+        super().__init__(**kwargs)
 
         if not isinstance(self.widget, MosparoWidget):
             raise ImproperlyConfigured(

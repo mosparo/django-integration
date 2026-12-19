@@ -163,6 +163,7 @@ class Form(forms.Form):
 - A `NullBooleanField` and a `BooleanField` with a `Select` widget are now sent to mosparo, because the frontend collects them as well.
 - Fields with a `MultiWidget` or a `SelectDateWidget` are now sent with the names of their rendered inputs (e.g. `appointment_0`, `appointment_1`). Before, the verification of forms with such fields failed.
 - `callback_verifiable_field_types` only accepts field or widget classes. Class names as strings raise an `ImproperlyConfigured` error.
+- `mosparo_django.config.FrontendConfig`, `MosparoWidget.set_frontend_config()` and the `MosparoField` methods `get_mosparo_host()`, `get_mosparo_uuid()` and `get_mosparo_public_key()` were removed. Use the attributes `mosparo_host`, `mosparo_uuid` and `mosparo_public_key` of the field or the widget instead.
 - The field no longer sets the undocumented attribute `form.valid`. Use `form.is_valid()` or `form.errors` instead.
 
 ## License

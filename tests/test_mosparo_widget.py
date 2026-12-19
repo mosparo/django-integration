@@ -1,12 +1,11 @@
-from mosparo_django.config import FrontendConfig
 from mosparo_django.widgets import MosparoWidget
 
 
 def test_mosparo_widget():
-    fc = FrontendConfig("https://test.local", "test_uuid", "test_public_key")
-
     mw = MosparoWidget()
-    mw.set_frontend_config(fc)
+    mw.mosparo_host = "https://test.local"
+    mw.mosparo_uuid = "test_uuid"
+    mw.mosparo_public_key = "test_public_key"
 
     context = mw.get_context("test", {}, {})
 
@@ -17,10 +16,10 @@ def test_mosparo_widget():
 
 
 def test_mosparo_widget_render_shows_error_when_script_fails_to_load():
-    fc = FrontendConfig("https://test.local", "test_uuid", "test_public_key")
-
     mw = MosparoWidget()
-    mw.set_frontend_config(fc)
+    mw.mosparo_host = "https://test.local"
+    mw.mosparo_uuid = "test_uuid"
+    mw.mosparo_public_key = "test_public_key"
 
     html = mw.render("test", None)
 

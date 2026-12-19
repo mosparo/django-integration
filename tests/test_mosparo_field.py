@@ -36,9 +36,9 @@ from mosparo_django.fields import MosparoField
 def test_mosparo_field():
     mf = MosparoField()
 
-    assert "https://host.local" == mf.get_mosparo_host()
-    assert "uuid" == mf.get_mosparo_uuid()
-    assert "public_key" == mf.get_mosparo_public_key()
+    assert "https://host.local" == mf.mosparo_host
+    assert "uuid" == mf.mosparo_uuid
+    assert "public_key" == mf.mosparo_public_key
     assert mf.validate(1) is True
 
 
@@ -50,14 +50,14 @@ def test_mosparo_field_custom_args():
         mosparo_private_key="custom_private_key",
     )
 
-    assert "https://custom-test.local" == mf.get_mosparo_host()
-    assert "custom_uuid" == mf.get_mosparo_uuid()
-    assert "custom_public_key" == mf.get_mosparo_public_key()
+    assert "https://custom-test.local" == mf.mosparo_host
+    assert "custom_uuid" == mf.mosparo_uuid
+    assert "custom_public_key" == mf.mosparo_public_key
     assert mf.validate(1) is True
 
-    assert "https://custom-test.local" == mf.widget.frontend_config.get_host()
-    assert "custom_uuid" == mf.widget.frontend_config.get_uuid()
-    assert "custom_public_key" == mf.widget.frontend_config.get_public_key()
+    assert "https://custom-test.local" == mf.widget.mosparo_host
+    assert "custom_uuid" == mf.widget.mosparo_uuid
+    assert "custom_public_key" == mf.widget.mosparo_public_key
 
 
 def test_mosparo_field_custom_widget():

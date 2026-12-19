@@ -8,7 +8,6 @@ from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.utils.translation import gettext_lazy as _
 from mosparo_api_client import Client, MosparoException
 
-from mosparo_django.config import FrontendConfig
 from mosparo_django.widgets import MosparoWidget
 
 logger = logging.getLogger(__name__)
@@ -105,10 +104,9 @@ class MosparoField(forms.BooleanField):
         self.callback_verifiable_field_types = callback_verifiable_field_types
         self.callback_after_prepare_form_data = callback_after_prepare_form_data
 
-        frontend_config = FrontendConfig(
-            self.mosparo_host, self.mosparo_uuid, self.mosparo_public_key
-        )
-        self.widget.set_frontend_config(frontend_config)
+        self.widget.mosparo_host = self.mosparo_host
+        self.widget.mosparo_uuid = self.mosparo_uuid
+        self.widget.mosparo_public_key = self.mosparo_public_key
 
         # Hide the label for the field, important for the invisible mode.
         self.label = ""
@@ -207,15 +205,6 @@ class MosparoField(forms.BooleanField):
                 return
 
         raise ValidationError(_("The spam protection could not verify the data."))
-
-    def get_mosparo_host(self):
-        return self.mosparo_host
-
-    def get_mosparo_uuid(self):
-        return self.mosparo_uuid
-
-    def get_mosparo_public_key(self):
-        return self.mosparo_public_key
 
     def prepare_form_data(self, form: forms.Form):
         data = {"form_data": {}, "required_fields": [], "verifiable_fields": []}

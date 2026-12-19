@@ -111,7 +111,13 @@ email = forms.EmailField(
 )
 ```
 
-The class has to be set on the widget in the form class. A class that is only added in the template (e.g. by a template tag) isn't visible to the backend, the verification would fail.
+The class has to be set on the widget in the form class. A class that is only added in the template (e.g. by a template tag) or with JavaScript isn't visible to the backend, the verification would fail. List such fields in `ignored_fields` instead, prefixes are added automatically:
+
+```python
+mosparo = MosparoField(ignored_fields=["comment"])
+```
+
+Fields listed in `ignored_fields` have to be ignored by the frontend as well, otherwise the verification fails.
 
 If you changed the field selector of the mosparo frontend, the backend has to send the same fields. Use `callback_after_prepare_form_data` (see below) to adjust the form data accordingly.
 
@@ -147,6 +153,7 @@ class Form(forms.Form):
     mosparo = MosparoField(
         callback_verifiable_field_types=None,
         callback_after_prepare_form_data=None,
+        ignored_fields=None,
     )
 ```
 
@@ -154,6 +161,7 @@ class Form(forms.Form):
 |------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `callback_verifiable_field_types`  | Gets and returns a list of field or widget classes which are verifiable, including their subclasses (Example: `forms.TextInput`)                    |
 | `callback_after_prepare_form_data` | Gets the dict with all prepared form data, the required field names, and the verifiable field names as argument and expects the same to be returned. |
+| `ignored_fields`                   | A list of form field names which aren't sent to mosparo (Example: `["comment"]`), see [Fields sent to mosparo](#fields-sent-to-mosparo).            |
 
 ## Upgrade from 1.x to 2.0
 

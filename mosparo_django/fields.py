@@ -37,6 +37,7 @@ class MosparoField(forms.Field):
 
     callback_verifiable_field_types = None
     callback_after_prepare_form_data = None
+    ignored_fields = ()
 
     _form = None
     _verified_form = None
@@ -53,6 +54,7 @@ class MosparoField(forms.Field):
         mosparo_timeout=None,
         callback_verifiable_field_types=None,
         callback_after_prepare_form_data=None,
+        ignored_fields=None,
         **kwargs,
     ):
         # No label by default, important for the invisible mode.
@@ -104,6 +106,12 @@ class MosparoField(forms.Field):
 
         self.callback_verifiable_field_types = callback_verifiable_field_types
         self.callback_after_prepare_form_data = callback_after_prepare_form_data
+
+        if isinstance(ignored_fields, str):
+            raise ImproperlyConfigured(
+                "ignored_fields must be a list of field names, not a string."
+            )
+        self.ignored_fields = tuple(ignored_fields or ())
 
         self.widget.mosparo_host = self.mosparo_host
         self.widget.mosparo_uuid = self.mosparo_uuid
@@ -210,7 +218,7 @@ class MosparoField(forms.Field):
 
         for key, field in form.fields.items():
             # The mosparo field itself renders no input which the frontend collects.
-            if isinstance(field, MosparoField):
+            if isinstance(field, MosparoField) or key in self.ignored_fields:
                 continue
 
             is_verifiable = isinstance(field, verifiable_field_types) or isinstance(

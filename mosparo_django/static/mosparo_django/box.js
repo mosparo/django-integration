@@ -40,6 +40,9 @@
         () => {
           new mosparo(box.id, mosparoHost, mosparoUuid, mosparoPublicKey, {
             loadCssResource: true,
+            // Browsers don't submit disabled fields, so the backend can't
+            // send them to mosparo either.
+            inputFieldSelector: "[name]:not(.mosparo__ignored-field):not(:disabled)",
           })
         },
         () => showLoadError(box),

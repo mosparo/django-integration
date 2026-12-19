@@ -337,6 +337,10 @@ def _is_ignored_input(input_type, attrs):
     if input_type in SKIPPED_INPUT_TYPES or input_type in IGNORED_INPUT_TYPES:
         return True
 
+    # Browsers don't submit disabled inputs, and the frontend skips them too.
+    if attrs.get("disabled"):
+        return True
+
     return IGNORED_FIELD_CLASS in str(attrs.get("class", "")).split()
 
 

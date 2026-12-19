@@ -98,6 +98,7 @@ The mosparo frontend collects the fields of the rendered form, and mosparo only 
 
 - Inputs of the types `password`, `file`, `hidden`, `checkbox`, and `radio` are ignored, like in the frontend (e.g. `PasswordInput`, `FileInput`, `HiddenInput`, `CheckboxInput`, `RadioSelect`, `CheckboxSelectMultiple`).
 - Inputs of the types `submit`, `reset`, and `button` are ignored, because the frontend doesn't collect them.
+- Disabled fields are ignored, because browsers don't submit them. The widget configures the frontend to skip them as well.
 - All other fields are sent, including `<select>` and `<textarea>`. This also applies to a `NullBooleanField` or a `BooleanField` with a `Select` widget.
 - Widgets which render several inputs (e.g. `SplitDateTimeWidget` or `SelectDateWidget`) are handled input by input, using the rendered names like `appointment_0` and `appointment_1`.
 - The selected options of a `<select multiple>` (e.g. `MultipleChoiceField`) are sent as a list, like the frontend collects them.
@@ -171,6 +172,7 @@ class Form(forms.Form):
 - `mosparo_django.config.FrontendConfig`, `MosparoWidget.set_frontend_config()` and the `MosparoField` methods `get_mosparo_host()`, `get_mosparo_uuid()` and `get_mosparo_public_key()` were removed. Use the attributes `mosparo_host`, `mosparo_uuid` and `mosparo_public_key` of the field or the widget instead.
 - The widget renders a `<div>` with data attributes and includes `mosparo_django/box.js` from the static files instead of an inline script, so it works with a Content Security Policy. If you override the template `mosparo/box.html`, update it accordingly. The box uses the id of the field (e.g. `id_mosparo`) instead of a random `mosparo-box-…` id, which was the same for all instances of a form class, so only the first of several forms on a page worked.
 - A `label` passed to `MosparoField` is shown. Before, the label was always removed, the field still has no label by default.
+- Disabled fields are no longer verified. Before, the frontend sent their values while the browser didn't submit them, so the verification of forms with disabled fields failed.
 - The field no longer sets the undocumented attribute `form.valid`. Use `form.is_valid()` or `form.errors` instead.
 
 ## License

@@ -912,3 +912,19 @@ def test_mosparo_field_label():
     # No label by default, but a label which is passed is kept
     assert MosparoField().label == ""
     assert MosparoField(label="Spam protection").label == "Spam protection"
+
+
+def test_mosparo_field_disabled_fields():
+    # Browsers don't submit disabled fields, and the frontend skips them
+    class DummyForm(Form):
+        name = CharField()
+        locked = CharField(disabled=True, initial="locked")
+        readonly = CharField(widget=TextInput(attrs={"disabled": True}))
+        mosparo = MosparoField()
+
+    form = DummyForm(data=QueryDict("name=Test"))
+    data = form.fields["mosparo"].prepare_form_data(form)
+
+    assert data["form_data"] == {"name": "Test"}
+    assert data["required_fields"] == ["name"]
+    assert data["verifiable_fields"] == ["name"]

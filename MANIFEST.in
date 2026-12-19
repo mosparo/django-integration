@@ -1,2 +1,3 @@
 recursive-include mosparo_django/templates *
 recursive-include mosparo_django/static *
+recursive-include mosparo_django/locale *

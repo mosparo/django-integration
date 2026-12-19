@@ -33,9 +33,8 @@ classifiers = [
 dependencies = [
   "django>=5.2",
   "mosparo-api-client>=1.2",
-  "requests>=2.32",
 ]
-optional-dependencies.dev = [ "pytest-django", "requests-mock" ]
+optional-dependencies.dev = [ "pytest-django", "requests", "requests-mock" ]
 urls.GitHub = "https://github.com/mosparo/django-integration"
 urls.Website = "https://mosparo.io"
 

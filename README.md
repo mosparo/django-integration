@@ -173,6 +173,8 @@ class Form(forms.Form):
 - The widget renders a `<div>` with data attributes and includes `mosparo_django/box.js` from the static files instead of an inline script, so it works with a Content Security Policy. If you override the template `mosparo/box.html`, update it accordingly. The box uses the id of the field (e.g. `id_mosparo`) instead of a random `mosparo-box-…` id, which was the same for all instances of a form class, so only the first of several forms on a page worked.
 - A `label` passed to `MosparoField` is shown. Before, the label was always removed, the field still has no label by default.
 - Disabled fields are no longer verified. Before, the frontend sent their values while the browser didn't submit them, so the verification of forms with disabled fields failed.
+- `MosparoField` is a `django.forms.Field` instead of a `BooleanField`, and its value in `cleaned_data` is `True` after a successful verification (before: `False`).
+- `requests` is no longer a direct dependency, the mosparo API client turns all connection errors into a `MosparoException`.
 - The field no longer sets the undocumented attribute `form.valid`. Use `form.is_valid()` or `form.errors` instead.
 
 ## License

@@ -39,7 +39,6 @@ def test_mosparo_field():
     assert "https://host.local" == mf.mosparo_host
     assert "uuid" == mf.mosparo_uuid
     assert "public_key" == mf.mosparo_public_key
-    assert mf.validate(1) is True
 
 
 def test_mosparo_field_custom_args():
@@ -53,7 +52,6 @@ def test_mosparo_field_custom_args():
     assert "https://custom-test.local" == mf.mosparo_host
     assert "custom_uuid" == mf.mosparo_uuid
     assert "custom_public_key" == mf.mosparo_public_key
-    assert mf.validate(1) is True
 
     assert "https://custom-test.local" == mf.widget.mosparo_host
     assert "custom_uuid" == mf.widget.mosparo_uuid
@@ -964,3 +962,33 @@ def test_mosparo_field_prepare_form_data_does_not_validate(requests_mock):
     # validated the form and sent the submission to mosparo
     assert form._errors is None
     assert requests_mock.call_count == 0
+
+
+def test_mosparo_field_cleaned_data(requests_mock):
+    class DummyForm(Form):
+        name = CharField()
+        mosparo = MosparoField()
+
+    form = DummyForm(
+        data=QueryDict(
+            "name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken"
+        )
+    )
+    helper = RequestHelper("public_key", "private_key")
+    form_data = helper.prepare_form_data({"name": "Test"})
+    verification_signature = helper.create_hmac_hash(
+        helper.create_hmac_hash("validationToken")
+        + helper.create_form_data_hmac_hash(form_data)
+    )
+    requests_mock.post(
+        "https://host.local/api/v1/verification/verify",
+        json={
+            "valid": True,
+            "verificationSignature": verification_signature,
+            "verifiedFields": {"name": "valid"},
+            "issues": [],
+        },
+    )
+
+    assert form.is_valid()
+    assert form.cleaned_data["mosparo"] is True

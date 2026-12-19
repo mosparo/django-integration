@@ -1,7 +1,6 @@
 import logging
 import weakref
 
-import requests
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured, ValidationError
@@ -26,7 +25,7 @@ IGNORED_FIELD_CLASS = "mosparo__ignored-field"
 DEFAULT_TIMEOUT = 10
 
 
-class MosparoField(forms.BooleanField):
+class MosparoField(forms.Field):
     widget = MosparoWidget
 
     mosparo_host = None
@@ -116,12 +115,8 @@ class MosparoField(forms.BooleanField):
         self._form = weakref.ref(form)
         return super().get_bound_field(form, field_name)
 
-    def validate(self, value):
-        return True
-
     def clean(self, value):
-        value = super().clean(value)
-
+        # The widget renders no input, the field verifies the whole submission.
         form = self._form() if self._form is not None else None
         if form is None:
             raise ImproperlyConfigured(
@@ -129,7 +124,7 @@ class MosparoField(forms.BooleanField):
             )
 
         self.verify_data(form)
-        return value
+        return True
 
     def verify_data(self, form: forms.Form):
         # A submission can only be verified once, so the result is remembered
@@ -141,7 +136,7 @@ class MosparoField(forms.BooleanField):
 
         try:
             self._verify_submission(form)
-        except (MosparoException, requests.exceptions.RequestException):
+        except MosparoException:
             # mosparo couldn't be reached or returned an invalid response. This
             # isn't a verification result, so it isn't remembered and a later
             # validation of the form asks mosparo again.
@@ -186,22 +181,14 @@ class MosparoField(forms.BooleanField):
             data["form_data"], submit_token, validation_token
         )
 
-        if res is not None:
-            verified_fields = res.get_verified_fields()
-            required_field_difference = set(data["required_fields"]) - set(
-                verified_fields.keys()
-            )
-            verifiable_field_difference = set(data["verifiable_fields"]) - set(
-                verified_fields.keys()
-            )
+        verified_fields = res.get_verified_fields()
+        unverified_fields = (
+            set(data["required_fields"]) | set(data["verifiable_fields"])
+        ) - set(verified_fields)
 
-            # The submission is only valid if all required and verifiable fields got verified
-            if (
-                res.is_submittable()
-                and not required_field_difference
-                and not verifiable_field_difference
-            ):
-                return
+        # The submission is only valid if all required and verifiable fields got verified
+        if res.is_submittable() and not unverified_fields:
+            return
 
         raise ValidationError(_("The spam protection could not verify the data."))
 
@@ -229,8 +216,6 @@ class MosparoField(forms.BooleanField):
             is_verifiable = isinstance(field, verifiable_field_types) or isinstance(
                 field.widget, verifiable_field_types
             )
-
-            name = form.add_prefix(key)
 
             # A widget can render several inputs, e.g. a MultiWidget renders "name_0" and "name_1".
             # The frontend collects each of them.

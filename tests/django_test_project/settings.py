@@ -21,3 +21,4 @@ MOSPARO_UUID = "uuid"
 MOSPARO_PUBLIC_KEY = "public_key"
 MOSPARO_PRIVATE_KEY = "private_key"
 MOSPARO_VERIFY_SSL = False
+STATIC_URL = "/static/"

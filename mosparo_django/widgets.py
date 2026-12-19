@@ -11,19 +11,18 @@ class MosparoWidget(widgets.Widget):
     mosparo_uuid = None
     mosparo_public_key = None
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        self.uuid = uuid.uuid4().hex
-
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
-        context.update(
+        context["widget"].update(
             {
-                "widget_uuid": self.uuid,
                 "mosparo_host": self.mosparo_host,
                 "mosparo_uuid": self.mosparo_uuid,
                 "mosparo_public_key": self.mosparo_public_key,
             }
+        )
+        # The id of the bound field contains the form's prefix, so it is unique
+        # also with several forms on a page. Forms with auto_id=False have none.
+        context["box_id"] = (
+            context["widget"]["attrs"].get("id") or f"mosparo-box-{uuid.uuid4().hex}"
         )
         return context

@@ -56,6 +56,8 @@ class MosparoField(forms.BooleanField):
         callback_after_prepare_form_data=None,
         **kwargs,
     ):
+        # No label by default, important for the invisible mode.
+        kwargs.setdefault("label", "")
         super().__init__(**kwargs)
 
         if not isinstance(self.widget, MosparoWidget):
@@ -107,9 +109,6 @@ class MosparoField(forms.BooleanField):
         self.widget.mosparo_host = self.mosparo_host
         self.widget.mosparo_uuid = self.mosparo_uuid
         self.widget.mosparo_public_key = self.mosparo_public_key
-
-        # Hide the label for the field, important for the invisible mode.
-        self.label = ""
 
     def get_bound_field(self, form, field_name):
         # Remember the form so that clean() can verify the whole submission.

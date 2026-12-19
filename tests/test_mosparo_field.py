@@ -906,3 +906,9 @@ def test_mosparo_field_verify_ssl_ca_bundle():
     # requests accepts the path of a CA bundle
     mf = MosparoField(mosparo_verify_ssl="/etc/ssl/certs/ca.pem")
     assert mf.mosparo_verify_ssl == "/etc/ssl/certs/ca.pem"
+
+
+def test_mosparo_field_label():
+    # No label by default, but a label which is passed is kept
+    assert MosparoField().label == ""
+    assert MosparoField(label="Spam protection").label == "Spam protection"

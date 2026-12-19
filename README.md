@@ -65,10 +65,10 @@ MOSPARO_HOST = "https://..."
 MOSPARO_UUID = "..."
 MOSPARO_PUBLIC_KEY = "..."
 MOSPARO_PRIVATE_KEY = "..."
-MOSPARO_VERIFY_SSL = True  # Optional, or the path of a CA bundle.
-MOSPARO_TIMEOUT = (
-    10  # Optional, in seconds or a (connect, read) tuple. None waits without a limit.
-)
+# Optional, True by default, or the path of a CA bundle
+MOSPARO_VERIFY_SSL = True
+# Optional, in seconds or a (connect, read) tuple, None waits without a limit
+MOSPARO_TIMEOUT = 10
 ```
 4. Add the mosparo field to your form:
 ```python
@@ -78,8 +78,10 @@ from mosparo_django.fields import MosparoField
 
 class Form(forms.Form):
     # Your other fields...
-    mosparo = MosparoField(label="Spam protection")
+    mosparo = MosparoField()
 ```
+The field has no label by default, which is important for the invisible mode of mosparo. Pass `label` if you want to show one.
+
 5. Test your form and verify that everything works correctly and you see the submission in mosparo.
 
 ### Static files and Content Security Policy
@@ -124,7 +126,6 @@ from mosparo_django.fields import MosparoField
 class Form(forms.Form):
     # Your other fields...
     mosparo = MosparoField(
-        label="Spam protection",
         mosparo_uuid="123",
         mosparo_public_key="test_key",
         mosparo_private_key="private_key",
@@ -169,6 +170,7 @@ class Form(forms.Form):
 - `callback_verifiable_field_types` only accepts field or widget classes. Class names as strings raise an `ImproperlyConfigured` error.
 - `mosparo_django.config.FrontendConfig`, `MosparoWidget.set_frontend_config()` and the `MosparoField` methods `get_mosparo_host()`, `get_mosparo_uuid()` and `get_mosparo_public_key()` were removed. Use the attributes `mosparo_host`, `mosparo_uuid` and `mosparo_public_key` of the field or the widget instead.
 - The widget renders a `<div>` with data attributes and includes `mosparo_django/box.js` from the static files instead of an inline script, so it works with a Content Security Policy. If you override the template `mosparo/box.html`, update it accordingly. The box uses the id of the field (e.g. `id_mosparo`) instead of a random `mosparo-box-…` id, which was the same for all instances of a form class, so only the first of several forms on a page worked.
+- A `label` passed to `MosparoField` is shown. Before, the label was always removed, the field still has no label by default.
 - The field no longer sets the undocumented attribute `form.valid`. Use `form.is_valid()` or `form.errors` instead.
 
 ## License

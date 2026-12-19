@@ -65,8 +65,10 @@ MOSPARO_HOST = "https://..."
 MOSPARO_UUID = "..."
 MOSPARO_PUBLIC_KEY = "..."
 MOSPARO_PRIVATE_KEY = "..."
-MOSPARO_VERIFY_SSL = True
-MOSPARO_TIMEOUT = 10  # Optional, in seconds. None waits without a limit.
+MOSPARO_VERIFY_SSL = True  # Optional, or the path of a CA bundle.
+MOSPARO_TIMEOUT = (
+    10  # Optional, in seconds or a (connect, read) tuple. None waits without a limit.
+)
 ```
 4. Add the mosparo field to your form:
 ```python
@@ -108,7 +110,7 @@ If you changed the field selector of the mosparo frontend, the backend has to se
 
 ### Specify the connection details on the field
 
-You can also specify the connection details on the field. For that, please add the field to your form and specify the connection settings by setting the parameters `mosparo_host`, `mosparo_uuid`, `mosparo_public_key`, `mosparo_private_key`, `mosparo_verify_ssl`, and `mosparo_timeout`. If you want to change the UUID, public or private key, you have to specify all these three values because these depend on the project and if you want to connect the field to a different project, all three values will be different.
+You can also specify the connection details on the field. For that, please add the field to your form and specify the connection settings by setting the parameters `mosparo_host`, `mosparo_uuid`, `mosparo_public_key`, `mosparo_private_key`, `mosparo_verify_ssl`, and `mosparo_timeout`. The UUID, the public and the private key belong to one project, so either pass all three or none of them; passing only some of them raises an `ImproperlyConfigured` error. The settings aren't needed for values which are passed to the field.
 
 ```python
 from django import forms
@@ -154,6 +156,8 @@ class Form(forms.Form):
 - `mosparo_django.forms.MosparoForm` was removed. Use a regular `django.forms.Form`, the `MosparoField` verifies the submission itself. Remove manual calls of `verify_data()` in `Form.clean()`, they aren't needed anymore.
 - If the verification fails, the error is attached to the mosparo field instead of the non-field errors.
 - The argument `mosparo_timeout` was added to configure the timeout of the connection to the mosparo server.
+- The configuration is checked when a `MosparoField` is created instead of when `mosparo_django` is imported. The settings are only required for values which aren't passed to the field, `MOSPARO_TIMEOUT` is checked as well, and `MOSPARO_VERIFY_SSL` also accepts the path of a CA bundle.
+- Passing only some of `mosparo_uuid`, `mosparo_public_key` and `mosparo_private_key` raises an `ImproperlyConfigured` error. Before, the values were silently replaced by the settings.
 - `MosparoField` only accepts keyword arguments. Positional arguments used to be assigned to the connection details in order, e.g. `MosparoField("Spam protection")` used the label as the mosparo host; they now raise a `TypeError`.
 - The argument `callback_ignored_field_types` was removed. Fields are now ignored by their rendered HTML input type (see [Fields sent to mosparo](#fields-sent-to-mosparo)). To ignore additional fields, add the CSS class `mosparo__ignored-field` to the widget.
 - A `NullBooleanField` and a `BooleanField` with a `Select` widget are now sent to mosparo, because the frontend collects them as well.

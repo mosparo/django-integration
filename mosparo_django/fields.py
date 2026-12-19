@@ -65,22 +65,35 @@ class MosparoField(forms.BooleanField):
             )
 
         if mosparo_host is None:
-            mosparo_host = getattr(settings, "MOSPARO_HOST", "")
+            mosparo_host = getattr(settings, "MOSPARO_HOST", None)
 
-        if (
-            mosparo_uuid is None
-            or mosparo_public_key is None
-            or mosparo_private_key is None
-        ):
-            mosparo_uuid = getattr(settings, "MOSPARO_UUID", "")
-            mosparo_public_key = getattr(settings, "MOSPARO_PUBLIC_KEY", "")
-            mosparo_private_key = getattr(settings, "MOSPARO_PRIVATE_KEY", "")
+        # The UUID and the keys belong to one project, so they are only taken
+        # from the settings together.
+        project = (mosparo_uuid, mosparo_public_key, mosparo_private_key)
+        if all(value is None for value in project):
+            mosparo_uuid = getattr(settings, "MOSPARO_UUID", None)
+            mosparo_public_key = getattr(settings, "MOSPARO_PUBLIC_KEY", None)
+            mosparo_private_key = getattr(settings, "MOSPARO_PRIVATE_KEY", None)
+        elif any(value is None for value in project):
+            raise ImproperlyConfigured(
+                "Pass all of mosparo_uuid, mosparo_public_key and"
+                " mosparo_private_key, they belong to one mosparo project."
+            )
 
         if mosparo_verify_ssl is None:
             mosparo_verify_ssl = getattr(settings, "MOSPARO_VERIFY_SSL", True)
 
         if mosparo_timeout is None:
             mosparo_timeout = getattr(settings, "MOSPARO_TIMEOUT", DEFAULT_TIMEOUT)
+
+        _check_configuration(
+            host=mosparo_host,
+            uuid=mosparo_uuid,
+            public_key=mosparo_public_key,
+            private_key=mosparo_private_key,
+            verify_ssl=mosparo_verify_ssl,
+            timeout=mosparo_timeout,
+        )
 
         self.mosparo_host = mosparo_host
         self.mosparo_uuid = mosparo_uuid
@@ -253,6 +266,44 @@ class MosparoField(forms.BooleanField):
             data = self.callback_after_prepare_form_data(data)
 
         return data
+
+
+def _check_configuration(*, host, uuid, public_key, private_key, verify_ssl, timeout):
+    for name, value in [
+        ("host", host),
+        ("uuid", uuid),
+        ("public_key", public_key),
+        ("private_key", private_key),
+    ]:
+        if not isinstance(value, str) or not value:
+            raise ImproperlyConfigured(
+                f"The mosparo {name} is missing. Set MOSPARO_{name.upper()} or"
+                f" pass mosparo_{name} to the field."
+            )
+
+    # requests also accepts the path of a CA bundle.
+    if not isinstance(verify_ssl, (bool, str)):
+        raise ImproperlyConfigured(
+            "MOSPARO_VERIFY_SSL must be a boolean or the path of a CA bundle."
+        )
+
+    def is_seconds(value):
+        return value is None or (
+            isinstance(value, (int, float)) and not isinstance(value, bool)
+        )
+
+    if not (
+        is_seconds(timeout)
+        or (
+            isinstance(timeout, tuple)
+            and len(timeout) == 2
+            and all(is_seconds(value) for value in timeout)
+        )
+    ):
+        raise ImproperlyConfigured(
+            "MOSPARO_TIMEOUT must be a number of seconds, a (connect, read)"
+            " tuple or None."
+        )
 
 
 def _rendered_inputs(bound_field):

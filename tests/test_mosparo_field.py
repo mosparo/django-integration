@@ -850,3 +850,59 @@ def test_mosparo_field_keyword_only_arguments():
     # The first positional argument used to be the mosparo host
     with pytest.raises(TypeError):
         MosparoField("Spam protection")
+
+
+def test_mosparo_field_partial_project_configuration():
+    # The UUID and the keys belong to one project, a missing one isn't taken
+    # from the settings
+    with pytest.raises(ImproperlyConfigured, match="Pass all of mosparo_uuid"):
+        MosparoField(mosparo_uuid="other_uuid", mosparo_public_key="other_key")
+
+
+@pytest.mark.parametrize(
+    "setting", ["MOSPARO_HOST", "MOSPARO_UUID", "MOSPARO_PRIVATE_KEY"]
+)
+def test_mosparo_field_missing_setting(settings, setting):
+    delattr(settings, setting)
+
+    with pytest.raises(ImproperlyConfigured, match=setting):
+        MosparoField()
+
+
+def test_mosparo_field_settings_not_needed_with_arguments(settings):
+    for setting in [
+        "MOSPARO_HOST",
+        "MOSPARO_UUID",
+        "MOSPARO_PUBLIC_KEY",
+        "MOSPARO_PRIVATE_KEY",
+    ]:
+        delattr(settings, setting)
+
+    mf = MosparoField(
+        mosparo_host="https://custom-test.local",
+        mosparo_uuid="custom_uuid",
+        mosparo_public_key="custom_public_key",
+        mosparo_private_key="custom_private_key",
+    )
+    assert mf.mosparo_host == "https://custom-test.local"
+
+
+@pytest.mark.parametrize(
+    "kwargs, message",
+    [
+        ({"mosparo_host": ""}, "MOSPARO_HOST"),
+        ({"mosparo_verify_ssl": 1}, "MOSPARO_VERIFY_SSL"),
+        ({"mosparo_timeout": "10"}, "MOSPARO_TIMEOUT"),
+        ({"mosparo_timeout": True}, "MOSPARO_TIMEOUT"),
+        ({"mosparo_timeout": (1, 2, 3)}, "MOSPARO_TIMEOUT"),
+    ],
+)
+def test_mosparo_field_invalid_configuration(kwargs, message):
+    with pytest.raises(ImproperlyConfigured, match=message):
+        MosparoField(**kwargs)
+
+
+def test_mosparo_field_verify_ssl_ca_bundle():
+    # requests accepts the path of a CA bundle
+    mf = MosparoField(mosparo_verify_ssl="/etc/ssl/certs/ca.pem")
+    assert mf.mosparo_verify_ssl == "/etc/ssl/certs/ca.pem"

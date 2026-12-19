@@ -149,7 +149,7 @@ class Form(forms.Form):
 
 ## Upgrade from 1.x to 2.0
 
-- Python 3.10 or newer is required.
+- Python 3.10 or newer and Django 5.2 or newer are required.
 - `mosparo-api-client` 1.2 or newer is required. Requests to mosparo now time out after 10 seconds, after which the field shows the "currently unavailable" error. Use the setting `MOSPARO_TIMEOUT` or the argument `mosparo_timeout` to change this.
 - `mosparo_django.forms.MosparoForm` was removed. Use a regular `django.forms.Form`, the `MosparoField` verifies the submission itself. Remove manual calls of `verify_data()` in `Form.clean()`, they aren't needed anymore.
 - If the verification fails, the error is attached to the mosparo field instead of the non-field errors.

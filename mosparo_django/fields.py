@@ -234,7 +234,7 @@ class MosparoField(forms.BooleanField):
 
             # A widget can render several inputs, e.g. a MultiWidget renders "name_0" and "name_1".
             # The frontend collects each of them.
-            for name, input_type, attrs in _rendered_inputs(form[key]):
+            for name, input_type, attrs, multiple in _rendered_inputs(form[key]):
                 if _is_ignored_input(input_type, attrs):
                     continue
 
@@ -244,7 +244,7 @@ class MosparoField(forms.BooleanField):
                 if is_verifiable:
                     data["verifiable_fields"].append(name)
 
-                if _is_multiple_select(input_type, attrs):
+                if multiple:
                     # The frontend sends the selected options of a <select multiple> as a list, even if none is selected.
                     data["form_data"][name] = _get_list(form.data, name)
                 elif name in form.data:
@@ -296,23 +296,31 @@ def _check_configuration(*, host, uuid, public_key, private_key, verify_ssl, tim
 
 def _rendered_inputs(bound_field):
     """
-    Yields the name, the input type and the attributes of each input which the bound field renders.
-    The widget context is built like when the field is rendered, so that the result matches the
-    HTML which the frontend sees.
+    Yields the name, the input type, the attributes and whether several values are submitted for
+    each input which the bound field renders, as the mosparo frontend sees them in the HTML.
     """
     widget = bound_field.field.widget
-    attrs = bound_field.build_widget_attrs({}, widget)
+    attrs = widget.build_attrs(widget.attrs)
+    if bound_field.field.disabled:
+        attrs["disabled"] = True
 
-    if bound_field.auto_id and "id" not in widget.attrs:
-        attrs["id"] = bound_field.auto_id
+    if isinstance(widget, (forms.MultiWidget, forms.SelectDateWidget)):
+        # These render one input per subwidget, e.g. "name_0" and "name_1". Only their context
+        # contains the names; other widgets don't need it, building it would e.g. load all
+        # choices of a ModelChoiceField from the database.
+        context = widget.get_context(bound_field.html_name, bound_field.value(), attrs)
+        yield from _walk_widget_context(context["widget"])
+        return
 
-    context = widget.get_context(bound_field.html_name, bound_field.value(), attrs)
-
-    yield from _walk_widget_context(context["widget"])
+    yield (
+        bound_field.html_name,
+        getattr(widget, "input_type", None),
+        attrs,
+        getattr(widget, "allow_multiple_selected", False),
+    )
 
 
 def _walk_widget_context(context):
-    # MultiWidget and SelectDateWidget render one input per subwidget.
     if context.get("subwidgets"):
         for subwidget in context["subwidgets"]:
             yield from _walk_widget_context(subwidget)
@@ -320,13 +328,14 @@ def _walk_widget_context(context):
 
     input_type = context.get("type")
     if input_type is None:
-        # Choice widgets (e.g. RadioSelect) store the type on their options.
+        # Choice widgets (e.g. the selects of a SelectDateWidget) store the type on their options.
         for _group_name, options, _index in context.get("optgroups", ()):
             if options:
                 input_type = options[0].get("type")
                 break
 
-    yield context["name"], input_type, context["attrs"]
+    attrs = context["attrs"]
+    yield context["name"], input_type, attrs, bool(attrs.get("multiple"))
 
 
 def _is_ignored_input(input_type, attrs):
@@ -342,11 +351,6 @@ def _is_ignored_input(input_type, attrs):
         return True
 
     return IGNORED_FIELD_CLASS in str(attrs.get("class", "")).split()
-
-
-def _is_multiple_select(input_type, attrs):
-    # Inputs have a type in their context, a <select> only on its options.
-    return input_type in (None, "select") and bool(attrs.get("multiple"))
 
 
 def _get_list(form_data, name):

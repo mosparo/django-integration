@@ -928,3 +928,39 @@ def test_mosparo_field_disabled_fields():
     assert data["form_data"] == {"name": "Test"}
     assert data["required_fields"] == ["name"]
     assert data["verifiable_fields"] == ["name"]
+
+
+def test_mosparo_field_prepare_form_data_without_choices():
+    # The choices aren't loaded, e.g. a ModelChoiceField would query all of them
+    calls = []
+
+    def choices():
+        calls.append(1)
+        return [("a", "A"), ("b", "B")]
+
+    class DummyForm(Form):
+        choice = ChoiceField(choices=choices)
+        multiple = MultipleChoiceField(choices=choices, required=False)
+        mosparo = MosparoField()
+
+    form = DummyForm(data=QueryDict("choice=a"))
+    calls.clear()
+    data = form.fields["mosparo"].prepare_form_data(form)
+
+    assert calls == []
+    assert data["form_data"] == {"choice": "a", "multiple": []}
+    assert data["required_fields"] == ["choice"]
+
+
+def test_mosparo_field_prepare_form_data_does_not_validate(requests_mock):
+    class DummyForm(Form):
+        name = CharField()
+        mosparo = MosparoField()
+
+    form = DummyForm(data=QueryDict("name=Test"))
+    form.fields["mosparo"].prepare_form_data(form)
+
+    # Building the widget attributes used to access form.errors, which
+    # validated the form and sent the submission to mosparo
+    assert form._errors is None
+    assert requests_mock.call_count == 0

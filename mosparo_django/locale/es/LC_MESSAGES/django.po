@@ -1,0 +1,43 @@
+# Copyright (C) 2026 Matthias Zobrist <info@mosparo.io>
+# This file is distributed under the same license as the PACKAGE package.
+# Matthias Zobrist <info@mosparo.io>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: mosparo_django 2.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-02 19:59+0100\n"
+"PO-Revision-Date: 2026-12-14 18:57+0000\n"
+"Last-Translator: \"E. de Miguel\" "
+"<netvicious@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Spanish <https://hosted.weblate.org/projects/mosparo/"
+"integration_django/es/>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
+
+#: fields.py:134
+msgid "The spam protection is currently unavailable. Please try again later."
+msgstr ""
+"La protección de spam no está actualmente disponible. Por favor, intente de "
+"nuevo más tarde."
+
+#: fields.py:159
+msgid "mosparo specific fields were not found in the submitted data."
+msgstr ""
+"los campos específicos de mosparo no se encontraron en los datos enviados."
+
+#: fields.py:189
+msgid "The spam protection could not verify the data."
+msgstr "La protección del spam no pudo verificar los datos."
+
+#: templates/mosparo/box.html:1
+msgid ""
+"The spam protection could not be loaded. The form cannot be submitted. "
+"Please reload the page or try again later."
+msgstr ""
+"La protección del spam no se puede cargar. El formulario no puede enviarse. "
+"Por favor vuelva a cargar la página o inténtelo de nuevo más tarde."

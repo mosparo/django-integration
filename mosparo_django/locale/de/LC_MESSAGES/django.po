@@ -3,24 +3,26 @@
 # This file is distributed under the same license as the PACKAGE package.
 # Matthias Zobrist <info@mosparo.io>, 2025.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: mosparo_django 1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-24 19:52+0200\n"
-"PO-Revision-Date: 2025-06-11 19:26+0200\n"
-"Last-Translator: Matthias Zobrist <info@mosparo.io>\n"
-"Language-Team: \n"
-"Language: German\n"
+"PO-Revision-Date: 2026-12-28 10:54+0000\n"
+"Last-Translator: Matthias Zobrist <zepich@users.noreply.hosted.weblate.org>\n"
+"Language-Team: German <https://hosted.weblate.org/projects/mosparo/"
+"integration_django/de/>\n"
+"Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: fields.py:128
 msgid "The spam protection is currently unavailable. Please try again later."
 msgstr ""
+"Der Spamschutz ist aktuell nicht verfügbar. Bitte später erneut versuchen."
 
 #: fields.py:153
 msgid "mosparo specific fields were not found in the submitted data."
@@ -28,7 +30,7 @@ msgstr "Die mosparo Felder wurden in den übermittelten Daten nicht gefunden."
 
 #: fields.py:183
 msgid "The spam protection could not verify the data."
-msgstr ""
+msgstr "Der Spamschutz konnte die Daten nicht überprüfen."
 
 #: forms.py:13
 msgid "No mosparo field found in form."
@@ -39,6 +41,8 @@ msgid ""
 "The spam protection could not be loaded. The form cannot be submitted. "
 "Please reload the page or try again later."
 msgstr ""
+"Der Spamschutz konnte nicht geladen werden. Das Formular kann nicht "
+"abgesendet werden. Bitte Seite neu laden oder später erneut versuchen."
 
 #~ msgid ""
 #~ "mosparo could not verify the data. Please check the submission in mosparo."

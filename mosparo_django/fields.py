@@ -1,14 +1,12 @@
 import logging
 import weakref
 
-import requests
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.utils.translation import gettext_lazy as _
 from mosparo_api_client import Client, MosparoException
 
-from mosparo_django.config import FrontendConfig
 from mosparo_django.widgets import MosparoWidget
 
 logger = logging.getLogger(__name__)
@@ -27,7 +25,7 @@ IGNORED_FIELD_CLASS = "mosparo__ignored-field"
 DEFAULT_TIMEOUT = 10
 
 
-class MosparoField(forms.BooleanField):
+class MosparoField(forms.Field):
     widget = MosparoWidget
 
     mosparo_host = None
@@ -39,6 +37,7 @@ class MosparoField(forms.BooleanField):
 
     callback_verifiable_field_types = None
     callback_after_prepare_form_data = None
+    ignored_fields = ()
 
     _form = None
     _verified_form = None
@@ -46,6 +45,7 @@ class MosparoField(forms.BooleanField):
 
     def __init__(
         self,
+        *,
         mosparo_host=None,
         mosparo_uuid=None,
         mosparo_public_key=None,
@@ -54,10 +54,12 @@ class MosparoField(forms.BooleanField):
         mosparo_timeout=None,
         callback_verifiable_field_types=None,
         callback_after_prepare_form_data=None,
-        *args,
+        ignored_fields=None,
         **kwargs,
     ):
-        super().__init__(*args, **kwargs)
+        # No label by default, important for the invisible mode.
+        kwargs.setdefault("label", "")
+        super().__init__(**kwargs)
 
         if not isinstance(self.widget, MosparoWidget):
             raise ImproperlyConfigured(
@@ -65,22 +67,35 @@ class MosparoField(forms.BooleanField):
             )
 
         if mosparo_host is None:
-            mosparo_host = getattr(settings, "MOSPARO_HOST", "")
+            mosparo_host = getattr(settings, "MOSPARO_HOST", None)
 
-        if (
-            mosparo_uuid is None
-            or mosparo_public_key is None
-            or mosparo_private_key is None
-        ):
-            mosparo_uuid = getattr(settings, "MOSPARO_UUID", "")
-            mosparo_public_key = getattr(settings, "MOSPARO_PUBLIC_KEY", "")
-            mosparo_private_key = getattr(settings, "MOSPARO_PRIVATE_KEY", "")
+        # The UUID and the keys belong to one project, so they are only taken
+        # from the settings together.
+        project = (mosparo_uuid, mosparo_public_key, mosparo_private_key)
+        if all(value is None for value in project):
+            mosparo_uuid = getattr(settings, "MOSPARO_UUID", None)
+            mosparo_public_key = getattr(settings, "MOSPARO_PUBLIC_KEY", None)
+            mosparo_private_key = getattr(settings, "MOSPARO_PRIVATE_KEY", None)
+        elif any(value is None for value in project):
+            raise ImproperlyConfigured(
+                "Pass all of mosparo_uuid, mosparo_public_key and"
+                " mosparo_private_key, they belong to one mosparo project."
+            )
 
         if mosparo_verify_ssl is None:
             mosparo_verify_ssl = getattr(settings, "MOSPARO_VERIFY_SSL", True)
 
         if mosparo_timeout is None:
             mosparo_timeout = getattr(settings, "MOSPARO_TIMEOUT", DEFAULT_TIMEOUT)
+
+        _check_configuration(
+            host=mosparo_host,
+            uuid=mosparo_uuid,
+            public_key=mosparo_public_key,
+            private_key=mosparo_private_key,
+            verify_ssl=mosparo_verify_ssl,
+            timeout=mosparo_timeout,
+        )
 
         self.mosparo_host = mosparo_host
         self.mosparo_uuid = mosparo_uuid
@@ -92,13 +107,15 @@ class MosparoField(forms.BooleanField):
         self.callback_verifiable_field_types = callback_verifiable_field_types
         self.callback_after_prepare_form_data = callback_after_prepare_form_data
 
-        frontend_config = FrontendConfig(
-            self.mosparo_host, self.mosparo_uuid, self.mosparo_public_key
-        )
-        self.widget.set_frontend_config(frontend_config)
+        if isinstance(ignored_fields, str):
+            raise ImproperlyConfigured(
+                "ignored_fields must be a list of field names, not a string."
+            )
+        self.ignored_fields = tuple(ignored_fields or ())
 
-        # Hide the label for the field, important for the invisible mode.
-        self.label = ""
+        self.widget.mosparo_host = self.mosparo_host
+        self.widget.mosparo_uuid = self.mosparo_uuid
+        self.widget.mosparo_public_key = self.mosparo_public_key
 
     def get_bound_field(self, form, field_name):
         # Remember the form so that clean() can verify the whole submission.
@@ -106,12 +123,8 @@ class MosparoField(forms.BooleanField):
         self._form = weakref.ref(form)
         return super().get_bound_field(form, field_name)
 
-    def validate(self, value):
-        return True
-
     def clean(self, value):
-        value = super().clean(value)
-
+        # The widget renders no input, the field verifies the whole submission.
         form = self._form() if self._form is not None else None
         if form is None:
             raise ImproperlyConfigured(
@@ -119,7 +132,7 @@ class MosparoField(forms.BooleanField):
             )
 
         self.verify_data(form)
-        return value
+        return True
 
     def verify_data(self, form: forms.Form):
         # A submission can only be verified once, so the result is remembered
@@ -131,7 +144,7 @@ class MosparoField(forms.BooleanField):
 
         try:
             self._verify_submission(form)
-        except (MosparoException, requests.exceptions.RequestException):
+        except MosparoException:
             # mosparo couldn't be reached or returned an invalid response. This
             # isn't a verification result, so it isn't remembered and a later
             # validation of the form asks mosparo again.
@@ -176,33 +189,16 @@ class MosparoField(forms.BooleanField):
             data["form_data"], submit_token, validation_token
         )
 
-        if res is not None:
-            verified_fields = res.get_verified_fields()
-            required_field_difference = set(data["required_fields"]) - set(
-                verified_fields.keys()
-            )
-            verifiable_field_difference = set(data["verifiable_fields"]) - set(
-                verified_fields.keys()
-            )
+        verified_fields = res.get_verified_fields()
+        unverified_fields = (
+            set(data["required_fields"]) | set(data["verifiable_fields"])
+        ) - set(verified_fields)
 
-            # The submission is only valid if all required and verifiable fields got verified
-            if (
-                res.is_submittable()
-                and not required_field_difference
-                and not verifiable_field_difference
-            ):
-                return
+        # The submission is only valid if all required and verifiable fields got verified
+        if res.is_submittable() and not unverified_fields:
+            return
 
         raise ValidationError(_("The spam protection could not verify the data."))
-
-    def get_mosparo_host(self):
-        return self.mosparo_host
-
-    def get_mosparo_uuid(self):
-        return self.mosparo_uuid
-
-    def get_mosparo_public_key(self):
-        return self.mosparo_public_key
 
     def prepare_form_data(self, form: forms.Form):
         data = {"form_data": {}, "required_fields": [], "verifiable_fields": []}
@@ -222,18 +218,16 @@ class MosparoField(forms.BooleanField):
 
         for key, field in form.fields.items():
             # The mosparo field itself renders no input which the frontend collects.
-            if isinstance(field, MosparoField):
+            if isinstance(field, MosparoField) or key in self.ignored_fields:
                 continue
 
             is_verifiable = isinstance(field, verifiable_field_types) or isinstance(
                 field.widget, verifiable_field_types
             )
 
-            name = form.add_prefix(key)
-
             # A widget can render several inputs, e.g. a MultiWidget renders "name_0" and "name_1".
             # The frontend collects each of them.
-            for name, input_type, attrs in _rendered_inputs(form[key]):
+            for name, input_type, attrs, multiple in _rendered_inputs(form[key]):
                 if _is_ignored_input(input_type, attrs):
                     continue
 
@@ -243,7 +237,7 @@ class MosparoField(forms.BooleanField):
                 if is_verifiable:
                     data["verifiable_fields"].append(name)
 
-                if _is_multiple_select(input_type, attrs):
+                if multiple:
                     # The frontend sends the selected options of a <select multiple> as a list, even if none is selected.
                     data["form_data"][name] = _get_list(form.data, name)
                 elif name in form.data:
@@ -255,25 +249,71 @@ class MosparoField(forms.BooleanField):
         return data
 
 
+def _check_configuration(*, host, uuid, public_key, private_key, verify_ssl, timeout):
+    for name, value in [
+        ("host", host),
+        ("uuid", uuid),
+        ("public_key", public_key),
+        ("private_key", private_key),
+    ]:
+        if not isinstance(value, str) or not value:
+            raise ImproperlyConfigured(
+                f"The mosparo {name} is missing. Set MOSPARO_{name.upper()} or"
+                f" pass mosparo_{name} to the field."
+            )
+
+    # requests also accepts the path of a CA bundle.
+    if not isinstance(verify_ssl, (bool, str)):
+        raise ImproperlyConfigured(
+            "MOSPARO_VERIFY_SSL must be a boolean or the path of a CA bundle."
+        )
+
+    def is_seconds(value):
+        return value is None or (
+            isinstance(value, (int, float)) and not isinstance(value, bool)
+        )
+
+    if not (
+        is_seconds(timeout)
+        or (
+            isinstance(timeout, tuple)
+            and len(timeout) == 2
+            and all(is_seconds(value) for value in timeout)
+        )
+    ):
+        raise ImproperlyConfigured(
+            "MOSPARO_TIMEOUT must be a number of seconds, a (connect, read)"
+            " tuple or None."
+        )
+
+
 def _rendered_inputs(bound_field):
     """
-    Yields the name, the input type and the attributes of each input which the bound field renders.
-    The widget context is built like when the field is rendered, so that the result matches the
-    HTML which the frontend sees.
+    Yields the name, the input type, the attributes and whether several values are submitted for
+    each input which the bound field renders, as the mosparo frontend sees them in the HTML.
     """
     widget = bound_field.field.widget
-    attrs = bound_field.build_widget_attrs({}, widget)
+    attrs = widget.build_attrs(widget.attrs)
+    if bound_field.field.disabled:
+        attrs["disabled"] = True
 
-    if bound_field.auto_id and "id" not in widget.attrs:
-        attrs["id"] = bound_field.auto_id
+    if isinstance(widget, (forms.MultiWidget, forms.SelectDateWidget)):
+        # These render one input per subwidget, e.g. "name_0" and "name_1". Only their context
+        # contains the names; other widgets don't need it, building it would e.g. load all
+        # choices of a ModelChoiceField from the database.
+        context = widget.get_context(bound_field.html_name, bound_field.value(), attrs)
+        yield from _walk_widget_context(context["widget"])
+        return
 
-    context = widget.get_context(bound_field.html_name, bound_field.value(), attrs)
-
-    yield from _walk_widget_context(context["widget"])
+    yield (
+        bound_field.html_name,
+        getattr(widget, "input_type", None),
+        attrs,
+        getattr(widget, "allow_multiple_selected", False),
+    )
 
 
 def _walk_widget_context(context):
-    # MultiWidget and SelectDateWidget render one input per subwidget.
     if context.get("subwidgets"):
         for subwidget in context["subwidgets"]:
             yield from _walk_widget_context(subwidget)
@@ -281,13 +321,14 @@ def _walk_widget_context(context):
 
     input_type = context.get("type")
     if input_type is None:
-        # Choice widgets (e.g. RadioSelect) store the type on their options.
+        # Choice widgets (e.g. the selects of a SelectDateWidget) store the type on their options.
         for _group_name, options, _index in context.get("optgroups", ()):
             if options:
                 input_type = options[0].get("type")
                 break
 
-    yield context["name"], input_type, context["attrs"]
+    attrs = context["attrs"]
+    yield context["name"], input_type, attrs, bool(attrs.get("multiple"))
 
 
 def _is_ignored_input(input_type, attrs):
@@ -298,12 +339,11 @@ def _is_ignored_input(input_type, attrs):
     if input_type in SKIPPED_INPUT_TYPES or input_type in IGNORED_INPUT_TYPES:
         return True
 
+    # Browsers don't submit disabled inputs, and the frontend skips them too.
+    if attrs.get("disabled"):
+        return True
+
     return IGNORED_FIELD_CLASS in str(attrs.get("class", "")).split()
-
-
-def _is_multiple_select(input_type, attrs):
-    # Inputs have a type in their context, a <select> only on its options.
-    return input_type in (None, "select") and bool(attrs.get("multiple"))
 
 
 def _get_list(form_data, name):

@@ -36,10 +36,9 @@ from mosparo_django.fields import MosparoField
 def test_mosparo_field():
     mf = MosparoField()
 
-    assert "https://host.local" == mf.get_mosparo_host()
-    assert "uuid" == mf.get_mosparo_uuid()
-    assert "public_key" == mf.get_mosparo_public_key()
-    assert mf.validate(1) is True
+    assert "https://host.local" == mf.mosparo_host
+    assert "uuid" == mf.mosparo_uuid
+    assert "public_key" == mf.mosparo_public_key
 
 
 def test_mosparo_field_custom_args():
@@ -50,14 +49,13 @@ def test_mosparo_field_custom_args():
         mosparo_private_key="custom_private_key",
     )
 
-    assert "https://custom-test.local" == mf.get_mosparo_host()
-    assert "custom_uuid" == mf.get_mosparo_uuid()
-    assert "custom_public_key" == mf.get_mosparo_public_key()
-    assert mf.validate(1) is True
+    assert "https://custom-test.local" == mf.mosparo_host
+    assert "custom_uuid" == mf.mosparo_uuid
+    assert "custom_public_key" == mf.mosparo_public_key
 
-    assert "https://custom-test.local" == mf.widget.frontend_config.get_host()
-    assert "custom_uuid" == mf.widget.frontend_config.get_uuid()
-    assert "custom_public_key" == mf.widget.frontend_config.get_public_key()
+    assert "https://custom-test.local" == mf.widget.mosparo_host
+    assert "custom_uuid" == mf.widget.mosparo_uuid
+    assert "custom_public_key" == mf.widget.mosparo_public_key
 
 
 def test_mosparo_field_custom_widget():
@@ -188,7 +186,9 @@ def test_mosparo_field_verify_data_with_verifiable_callback(requests_mock):
     # Prepare the form
     class DummyForm(Form):
         name = CharField(label="Name", max_length=255)
-        url = URLField(label="URL", max_length=255, required=False)
+        url = URLField(
+            label="URL", max_length=255, required=False, assume_scheme="https"
+        )
         test_field = CharField(
             label="Test", max_length=255, required=False, widget=TestInput
         )
@@ -376,7 +376,9 @@ def test_mosparo_field_verify_data_with_after_data_callback(requests_mock):
     # Prepare the form
     class DummyForm(Form):
         name = CharField(label="Name", max_length=255)
-        url = URLField(label="URL", max_length=255, required=False)
+        url = URLField(
+            label="URL", max_length=255, required=False, assume_scheme="https"
+        )
         test_field = CharField(
             label="Test", max_length=255, required=False, widget=TestInput
         )
@@ -844,3 +846,181 @@ def test_mosparo_field_verify_data_with_select_multiple(requests_mock):
     MosparoField().verify_data(form)
 
     assert requests_mock.last_request.json()["formData"] == prepared_form_data
+
+
+def test_mosparo_field_keyword_only_arguments():
+    # The first positional argument used to be the mosparo host
+    with pytest.raises(TypeError):
+        MosparoField("Spam protection")
+
+
+def test_mosparo_field_partial_project_configuration():
+    # The UUID and the keys belong to one project, a missing one isn't taken
+    # from the settings
+    with pytest.raises(ImproperlyConfigured, match="Pass all of mosparo_uuid"):
+        MosparoField(mosparo_uuid="other_uuid", mosparo_public_key="other_key")
+
+
+@pytest.mark.parametrize(
+    "setting", ["MOSPARO_HOST", "MOSPARO_UUID", "MOSPARO_PRIVATE_KEY"]
+)
+def test_mosparo_field_missing_setting(settings, setting):
+    delattr(settings, setting)
+
+    with pytest.raises(ImproperlyConfigured, match=setting):
+        MosparoField()
+
+
+def test_mosparo_field_settings_not_needed_with_arguments(settings):
+    for setting in [
+        "MOSPARO_HOST",
+        "MOSPARO_UUID",
+        "MOSPARO_PUBLIC_KEY",
+        "MOSPARO_PRIVATE_KEY",
+    ]:
+        delattr(settings, setting)
+
+    mf = MosparoField(
+        mosparo_host="https://custom-test.local",
+        mosparo_uuid="custom_uuid",
+        mosparo_public_key="custom_public_key",
+        mosparo_private_key="custom_private_key",
+    )
+    assert mf.mosparo_host == "https://custom-test.local"
+
+
+@pytest.mark.parametrize(
+    "kwargs, message",
+    [
+        ({"mosparo_host": ""}, "MOSPARO_HOST"),
+        ({"mosparo_verify_ssl": 1}, "MOSPARO_VERIFY_SSL"),
+        ({"mosparo_timeout": "10"}, "MOSPARO_TIMEOUT"),
+        ({"mosparo_timeout": True}, "MOSPARO_TIMEOUT"),
+        ({"mosparo_timeout": (1, 2, 3)}, "MOSPARO_TIMEOUT"),
+    ],
+)
+def test_mosparo_field_invalid_configuration(kwargs, message):
+    with pytest.raises(ImproperlyConfigured, match=message):
+        MosparoField(**kwargs)
+
+
+def test_mosparo_field_verify_ssl_ca_bundle():
+    # requests accepts the path of a CA bundle
+    mf = MosparoField(mosparo_verify_ssl="/etc/ssl/certs/ca.pem")
+    assert mf.mosparo_verify_ssl == "/etc/ssl/certs/ca.pem"
+
+
+def test_mosparo_field_label():
+    # No label by default, but a label which is passed is kept
+    assert MosparoField().label == ""
+    assert MosparoField(label="Spam protection").label == "Spam protection"
+
+
+def test_mosparo_field_disabled_fields():
+    # Browsers don't submit disabled fields, and the frontend skips them
+    class DummyForm(Form):
+        name = CharField()
+        locked = CharField(disabled=True, initial="locked")
+        readonly = CharField(widget=TextInput(attrs={"disabled": True}))
+        mosparo = MosparoField()
+
+    form = DummyForm(data=QueryDict("name=Test"))
+    data = form.fields["mosparo"].prepare_form_data(form)
+
+    assert data["form_data"] == {"name": "Test"}
+    assert data["required_fields"] == ["name"]
+    assert data["verifiable_fields"] == ["name"]
+
+
+def test_mosparo_field_prepare_form_data_without_choices():
+    # The choices aren't loaded, e.g. a ModelChoiceField would query all of them
+    calls = []
+
+    def choices():
+        calls.append(1)
+        return [("a", "A"), ("b", "B")]
+
+    class DummyForm(Form):
+        choice = ChoiceField(choices=choices)
+        multiple = MultipleChoiceField(choices=choices, required=False)
+        mosparo = MosparoField()
+
+    form = DummyForm(data=QueryDict("choice=a"))
+    calls.clear()
+    data = form.fields["mosparo"].prepare_form_data(form)
+
+    assert calls == []
+    assert data["form_data"] == {"choice": "a", "multiple": []}
+    assert data["required_fields"] == ["choice"]
+
+
+def test_mosparo_field_prepare_form_data_does_not_validate(requests_mock):
+    class DummyForm(Form):
+        name = CharField()
+        mosparo = MosparoField()
+
+    form = DummyForm(data=QueryDict("name=Test"))
+    form.fields["mosparo"].prepare_form_data(form)
+
+    # Building the widget attributes used to access form.errors, which
+    # validated the form and sent the submission to mosparo
+    assert form._errors is None
+    assert requests_mock.call_count == 0
+
+
+def test_mosparo_field_cleaned_data(requests_mock):
+    class DummyForm(Form):
+        name = CharField()
+        mosparo = MosparoField()
+
+    form = DummyForm(
+        data=QueryDict(
+            "name=Test&_mosparo_submitToken=submitToken&_mosparo_validationToken=validationToken"
+        )
+    )
+    helper = RequestHelper("public_key", "private_key")
+    form_data = helper.prepare_form_data({"name": "Test"})
+    verification_signature = helper.create_hmac_hash(
+        helper.create_hmac_hash("validationToken")
+        + helper.create_form_data_hmac_hash(form_data)
+    )
+    requests_mock.post(
+        "https://host.local/api/v1/verification/verify",
+        json={
+            "valid": True,
+            "verificationSignature": verification_signature,
+            "verifiedFields": {"name": "valid"},
+            "issues": [],
+        },
+    )
+
+    assert form.is_valid()
+    assert form.cleaned_data["mosparo"] is True
+
+
+def test_mosparo_field_ignored_fields():
+    class DummyForm(Form):
+        name = CharField(label="Name", max_length=255)
+        comment = CharField(widget=Textarea)
+        when = SplitDateTimeField()
+        mosparo = MosparoField(ignored_fields=["comment", "when"])
+
+    # The mosparo__ignored-field class has only been added in the frontend
+    form = DummyForm(
+        data=QueryDict(
+            "contact-name=Test&contact-comment=Hello"
+            "&contact-when_0=2026-11-01&contact-when_1=12:00"
+        ),
+        prefix="contact",
+    )
+
+    assert form.fields["mosparo"].prepare_form_data(form) == {
+        "form_data": {"contact-name": "Test"},
+        "required_fields": ["contact-name"],
+        "verifiable_fields": ["contact-name"],
+    }
+
+
+def test_mosparo_field_ignored_fields_string():
+    with pytest.raises(ImproperlyConfigured, match="list of field names"):
+        MosparoField(ignored_fields="comment")
